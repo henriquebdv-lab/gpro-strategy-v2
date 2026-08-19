@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>GPRO Strategy V2</h1>
+<p class="note">MVP inicial. Os campos sao manuais ate a integracao da API e do modelo comunitario.</p>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="card grid">
+  <label>Pista<input name="track_name" value="{{ form.track_name }}" required></label>
+  <label>Voltas<input name="total_laps" type="number" min="1" value="{{ form.total_laps }}" required></label>
+  <label>Consumo (L/volta)<input name="litres_per_lap" inputmode="decimal" value="{{ form.litres_per_lap }}" required></label>
+  <label>Vida do pneu (voltas)<input name="tyre_laps" type="number" min="1" value="{{ form.tyre_laps }}" required></label>
+  <label>Margem (%)<input name="margin_pct" inputmode="decimal" value="{{ form.margin_pct }}" required></label>
+  <label>Composto<select name="compound"><option {% if form.compound == 'Medio' %}selected{% endif %}>Medio</option><option {% if form.compound == 'Duro' %}selected{% endif %}>Duro</option></select></label>
+  <button>Calcular</button>
+</form>
+{% if result %}
+<section class="card">
+  <h2>CONFIGURACAO PARA DIGITAR NO GPRO</h2>
+  <p><b>Pista:</b> {{ result.track_name }} | <b>Pneu:</b> {{ result.compound }} | <b>Paradas:</b> {{ result.stops }}</p>
+  <ol>
+  {% for stint in result.stints %}
+    <li><b>{% if loop.first %}Q2 / LARGADA{% else %}PIT {{ loop.index0 }}{% endif %}: DIGITE {{ stint.gpro_target_litres }} L</b> para {{ stint.laps }} voltas{% if stint.deficit_litres %} <span class="error-text">(faltam {{ stint.deficit_litres }} L)</span>{% endif %}</li>
+  {% endfor %}
+  </ol>
+  <p class="warning">O valor do pit significa completar o tanque ATE esse total. Nao significa adicionar essa quantidade ao combustivel restante.</p>
+  <p class="meta">Combustivel: {{ result.fuel_source }} | Pneus: {{ result.tyre_source }} | Confianca: {{ result.confidence }}</p>
+</section>
+{% endif %}
+{% endblock %}

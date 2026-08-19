@@ -1,0 +1,11 @@
+.env
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+instance/*
+!instance/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+uploads/
