@@ -12,9 +12,9 @@ class SourceField:
 
 @dataclass(frozen=True)
 class RaceIdentity:
-    season: SourceField
-    race_number: SourceField
     track_api_name: SourceField
+    season: SourceField | None = None
+    race_number: SourceField | None = None
     track_id: SourceField | None = None
 
 

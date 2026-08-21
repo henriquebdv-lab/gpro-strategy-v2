@@ -13,3 +13,15 @@ instance/*
 data/raw_api/*
 !data/raw_api/.gitkeep
 uploads/
+.env.*.bak
+backups/
+data/raw_api/
+*.db.bak
+instance/gpro_v2_antes_migracao_*.db
+
+.env.*.bak
+backups/
+data/raw_api/
+instance/*.db
+*.pyc
+__pycache__/

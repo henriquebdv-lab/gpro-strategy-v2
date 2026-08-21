@@ -1,61 +1,101 @@
-from dataclasses import asdict
-
-from app.domain.tracks import resolve_track
-from app.services.gpro_api import (
-    AccountSnapshotService,
-    GproApiClient,
-    GproApiSettings,
-    NormalizedAccountSnapshotService,
+from app.domain.account_snapshot import (
+    normalize_car,
+    normalize_driver,
+    normalize_race,
+    normalize_weather,
 )
+from app.domain.tracks import resolve_track
+from app.services.gpro_api import AccountSnapshotService, GproApiClient, GproApiSettings
 
 from .catalog import load_track_catalog
+
+
+TRACK_ALIASES = {
+    "zandvoortgp": "Zandvoort",
+    "indianapolisoval": "Indianapolis Oval",
+    "bakucitycircuit": "Baku City",
+}
 
 
 def _value(field):
     return None if field is None else field.value
 
 
-def build_dashboard_state(config: dict) -> dict:
-    tracks, catalog_status = load_track_catalog(config["COMMUNITY_TRACKS_PATH"])
-    state = {
-        "api": {"available": False, "message": "API desativada ou ainda não configurada"},
+DASHBOARD_BUILD = "v2-api-real-consolidado-02"
+
+def _empty_state(catalog_status):
+    return {
+        "api": {
+            "available": False,
+            "message": "API desativada ou ainda não configurada",
+        },
         "catalog": catalog_status,
         "race": None,
         "driver": None,
         "car": None,
         "weather": None,
         "track": None,
-        "sources": [],
+        "sources": [f"Painel: {DASHBOARD_BUILD}"],
     }
+
+
+
+def build_dashboard_state(config: dict) -> dict:
+    tracks, catalog_status = load_track_catalog(config["COMMUNITY_TRACKS_PATH"])
+    state = _empty_state(catalog_status)
+
     if not config.get("GPRO_API_ENABLED"):
         return state
+
     try:
         settings = GproApiSettings.from_environment()
-        normalized = NormalizedAccountSnapshotService(
-            AccountSnapshotService(GproApiClient(settings), settings)
-        ).load()
-        resolution = resolve_track(str(normalized.race.track_api_name.value), tracks)
+        raw = AccountSnapshotService(GproApiClient(settings), settings).load()
+
+        # Cada resposta é normalizada separadamente. Um clima ainda não mapeado
+        # não pode impedir pista, piloto e carro de aparecerem.
+        race = normalize_race(raw.next_race.payload)
+        driver = normalize_driver(raw.driver.payload)
+        car = normalize_car(raw.car.payload)
+
+        weather = None
+        weather_message = "Clima ainda não mapeado no endpoint Practice"
+        if raw.weather is not None:
+            try:
+                weather = normalize_weather(raw.weather.payload)
+                weather_message = "Clima carregado da API"
+            except Exception:
+                weather = None
+
+        resolution = resolve_track(
+            str(race.track_api_name.value),
+            tracks,
+            aliases=TRACK_ALIASES,
+        )
         track = resolution.track
+
         state.update(
-            api={"available": True, "message": "Dados atuais carregados da API"},
+            api={
+                "available": True,
+                "message": "Pista, piloto e carro carregados da API",
+            },
             race={
-                "season": normalized.race.season.value,
-                "race_number": normalized.race.race_number.value,
+                "season": _value(race.season),
+                "race_number": _value(race.race_number),
                 "track_name": resolution.canonical_name,
                 "api_track_name": resolution.api_name,
             },
             driver={
-                "name": normalized.driver.name.value,
+                "name": driver.name.value,
                 "attributes": [
-                    ("Concentração", _value(normalized.driver.concentration)),
-                    ("Talento", _value(normalized.driver.talent)),
-                    ("Agressividade", _value(normalized.driver.aggressiveness)),
-                    ("Experiência", _value(normalized.driver.experience)),
-                    ("Conhecimento técnico", _value(normalized.driver.technical_insight)),
-                    ("Resistência", _value(normalized.driver.stamina)),
-                    ("Carisma", _value(normalized.driver.charisma)),
-                    ("Motivação", _value(normalized.driver.motivation)),
-                    ("Peso", _value(normalized.driver.weight_kg)),
+                    ("Concentração", _value(driver.concentration)),
+                    ("Talento", _value(driver.talent)),
+                    ("Agressividade", _value(driver.aggressiveness)),
+                    ("Experiência", _value(driver.experience)),
+                    ("Conhecimento técnico", _value(driver.technical_insight)),
+                    ("Resistência", _value(driver.stamina)),
+                    ("Carisma", _value(driver.charisma)),
+                    ("Motivação", _value(driver.motivation)),
+                    ("Peso", _value(driver.weight_kg)),
                 ],
             },
             car=[
@@ -64,7 +104,7 @@ def build_dashboard_state(config: dict) -> dict:
                     "level": item.level.value,
                     "wear": item.wear_pct.value,
                 }
-                for item in normalized.car.parts
+                for item in car.parts
             ],
             weather=(
                 [
@@ -75,9 +115,9 @@ def build_dashboard_state(config: dict) -> dict:
                         "condition": _value(item.condition),
                         "rain": _value(item.rain_probability_pct),
                     }
-                    for item in normalized.weather.periods
+                    for item in weather.periods
                 ]
-                if normalized.weather
+                if weather
                 else None
             ),
             track=(
@@ -95,9 +135,21 @@ def build_dashboard_state(config: dict) -> dict:
                     "source": "Modelo comunitário",
                 }
                 if track
-                else {"name": resolution.canonical_name, "source": "Somente API"}
+                else {
+                    "name": resolution.canonical_name,
+                    "source": "Somente API",
+                }
             ),
+            sources=[
+                "API GPRO: TrackProfile, DriProfile e UpdateCar",
+                f"Catálogo: {catalog_status.get('message', 'indisponível')}",
+                weather_message,
+            ],
         )
     except Exception as exc:
-        state["api"] = {"available": False, "message": str(exc)}
+        state["api"] = {
+            "available": False,
+            "message": f"Falha ao normalizar dados principais: {exc}",
+        }
+
     return state
