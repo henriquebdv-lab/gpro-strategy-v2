@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gpro-strategy-v2"
-version = "0.1.0"
+version = "0.2.0"
 description = "GPRO Strategy App V2"
 requires-python = ">=3.11"
 dependencies = [
@@ -12,6 +12,7 @@ dependencies = [
   "Flask-SQLAlchemy==3.1.1",
   "Flask-Migrate==4.0.7",
   "python-dotenv==1.0.1",
+  "openpyxl>=3.1,<4",
 ]
 
 [project.optional-dependencies]
@@ -25,8 +26,5 @@ namespaces = true
 app = [
   "templates/*.html",
   "static/css/*.css",
+  "static/js/*.js",
 ]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]

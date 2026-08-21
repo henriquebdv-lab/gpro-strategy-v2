@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}GPRO Strategy V2{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
 <body>
-  <main class="container">{% block content %}{% endblock %}</main>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">G2</span><div><strong>GPRO Strategy</strong><small>V2 • Python</small></div></div>
+    <nav aria-label="Navegação principal"><a class="active" href="{{ url_for('main.index') }}">Estratégia</a><span>Setup</span><span>Dados</span></nav>
+    <div class="status-pill {{ 'online' if state.api.available else 'offline' }}">{{ 'API online' if state.api.available else 'API pendente' }}</div>
+  </header>
+  <main class="page-shell">{% block content %}{% endblock %}</main>
 </body>
 </html>

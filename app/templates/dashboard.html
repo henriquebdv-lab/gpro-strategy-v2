@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Estratégia • GPRO V2{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">CENTRAL DE CORRIDA</p><h1>{% if state.race %}Temporada {{ state.race.season }} • Corrida {{ state.race.race_number }}{% else %}Preparação da próxima corrida{% endif %}</h1><p>{{ state.api.message }}</p></div>
+  <button type="button" id="reload-page">Atualizar dados</button>
+</section>
+<section class="source-strip">
+  <div><span class="dot api"></span><strong>API</strong><small>{{ state.api.message }}</small></div>
+  <div><span class="dot community"></span><strong>Modelo comunitário</strong><small>{{ state.catalog.message }}</small></div>
+  <div><span class="dot measured"></span><strong>Dados medidos</strong><small>Race Analysis após importação</small></div>
+</section>
+
+<section class="dashboard-grid">
+  <article class="card track-card">
+    <header><div><p class="eyebrow">PISTA</p><h2>{{ state.track.name if state.track else 'Aguardando próxima pista' }}</h2></div><span class="source-tag community">{{ state.track.source if state.track else 'Sem dados' }}</span></header>
+    {% if state.track %}<div class="metric-grid">
+      <div><span>Voltas</span><strong>{{ state.track.laps or '—' }}</strong></div><div><span>Volta</span><strong>{{ state.track.lap_km or '—' }} km</strong></div><div><span>Corrida</span><strong>{{ state.track.race_km or '—' }} km</strong></div><div><span>Pit</span><strong>{{ state.track.pit_seconds or '—' }} s</strong></div>
+      <div><span>Downforce</span><strong>{{ state.track.downforce or '—' }}</strong></div><div><span>Ultrapassagem</span><strong>{{ state.track.overtaking or '—' }}</strong></div><div><span>Suspensão</span><strong>{{ state.track.suspension or '—' }}</strong></div><div><span>Pneus</span><strong>{{ state.track.tyre_wear_category or '—' }}</strong></div>
+    </div>{% else %}<p class="empty-state">Importe a planilha e configure a API para carregar a pista automaticamente.</p>{% endif %}
+  </article>
+
+  <article class="card weather-card">
+    <header><div><p class="eyebrow">CLIMA</p><h2>Q1, Q2 e corrida</h2></div><span class="source-tag api">API</span></header>
+    {% if state.weather %}<div class="weather-list">{% for item in state.weather %}<div><strong>{{ item.period }}</strong><span>{{ item.temperature if item.temperature is not none else '—' }} °C</span><span>{{ item.humidity if item.humidity is not none else '—' }}% UR</span><small>{{ item.condition or 'Condição não informada' }}</small></div>{% endfor %}</div>{% else %}<p class="empty-state">Clima indisponível até a primeira resposta real da API.</p>{% endif %}
+  </article>
+
+  <article class="card strategy-card wide">
+    <header><div><p class="eyebrow">ESTRATÉGIA</p><h2>Comparação de compostos e stints</h2></div><span class="source-tag estimated">Estimativa controlada</span></header>
+    <div class="placeholder-table"><div class="table-head"><span>Composto</span><span>Voltas previstas</span><span>Paradas</span><span>Fonte</span><span>Confiança</span></div>{% for tyre in ['Super macio','Macio','Médio','Duro','Chuva'] %}<div class="table-row"><strong>{{ tyre }}</strong><span>—</span><span>—</span><span>aguardando cálculo</span><span class="confidence">pendente</span></div>{% endfor %}</div>
+    <p class="neutral-note">A V2 não declara um composto como mais rápido sem tempos comparáveis.</p>
+  </article>
+
+  <article class="card driver-card">
+    <header><div><p class="eyebrow">PILOTO</p><h2>{{ state.driver.name if state.driver else 'Aguardando API' }}</h2></div><span class="source-tag api">API</span></header>
+    {% if state.driver %}<div class="attribute-list">{% for label, value in state.driver.attributes %}<div><span>{{ label }}</span><strong>{{ value if value is not none else '—' }}</strong></div>{% endfor %}</div>{% else %}<p class="empty-state">Os atributos serão preenchidos automaticamente.</p>{% endif %}
+  </article>
+
+  <article class="card output-card">
+    <header><div><p class="eyebrow">DIGITAR NO GPRO</p><h2>Configuração final</h2></div><span class="source-tag measured">Sem ambiguidades</span></header>
+    <div class="gpro-output"><p><span>Pneu seco</span><strong>—</strong></p><p><span>Q2 / Largada</span><strong>DIGITE — L</strong></p><p><span>Pit 1</span><strong>DIGITE — L</strong></p><p><span>Pit 2</span><strong>DIGITE — L</strong></p></div>
+    <p class="important-note">O valor do pit significa completar o tanque ATÉ esse total. Não significa adicionar essa quantidade ao combustível restante.</p>
+  </article>
+
+  <article class="card setup-card wide">
+    <header><div><p class="eyebrow">SETUP • 8 VOLTAS</p><h2>Baixo, recomendado e alto</h2></div><span class="source-tag community">Modelo + treino</span></header>
+    <div class="setup-grid">{% for name in ['Asa dianteira','Asa traseira','Motor','Freios','Câmbio','Suspensão'] %}<div><span>{{ name }}</span><small>Baixo</small><strong>—</strong><small>Recomendado</small><strong>—</strong><small>Alto</small><strong>—</strong></div>{% endfor %}</div>
+  </article>
+
+  <article class="card parts-card wide">
+    <header><div><p class="eyebrow">DESGASTE PÓS-CORRIDA</p><h2>11 peças</h2></div><span class="source-tag estimated">Projeção</span></header>
+    <div class="parts-table"><div class="table-head"><span>Peça</span><span>Nível</span><span>Antes</span><span>Previsto</span><span>Depois</span></div>{% set parts = state.car if state.car else [] %}{% if parts %}{% for part in parts %}<div class="table-row"><strong>{{ part.name }}</strong><span>{{ part.level }}</span><span>{{ part.wear }}%</span><span>—</span><span>—</span></div>{% endfor %}{% else %}{% for name in ['Chassi','Motor','Asa dianteira','Asa traseira','Assoalho','Laterais','Radiador','Câmbio','Freios','Suspensão','Eletrônicos'] %}<div class="table-row"><strong>{{ name }}</strong><span>—</span><span>—</span><span>—</span><span>—</span></div>{% endfor %}{% endif %}</div>
+  </article>
+</section>
+{% endblock %}

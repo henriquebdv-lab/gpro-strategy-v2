@@ -1,34 +1,37 @@
 # GPRO Strategy App V2
 
-Projeto separado da V1. O primeiro MVP calcula stints manualmente e estabelece a arquitetura para integrar API, Race Analysis, pista dinamica e modelo comunitario sem colocar regras de negocio nas rotas.
+Aplicação separada da V1, em Python e Flask, preparada para Linux e Windows.
+
+## Componentes consolidados
+
+- cliente da API com autenticação Bearer e arquivo bruto;
+- próxima corrida, piloto, carro, 11 peças e clima;
+- Race Analysis com unidade explícita e conversão percentual para litros;
+- catálogo `Tracks` versionado a partir da planilha comunitária;
+- calibração pessoal;
+- setup de oito voltas;
+- projeção de desgaste das 11 peças;
+- banco SQLite com perfil, pista, corrida, medição, versão comunitária e previsão;
+- interface própria com HTML, CSS e JavaScript separados.
 
 ## Linux
 
 ```bash
+cd ~/Documentos/gpro_strategy_v2
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
-cp .env.example .env
-pytest
-python run.py
-```
-
-## Windows PowerShell
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-Copy-Item .env.example .env
-pytest
+cp .env.example .env
+python import_community_tracks.py "PLANILHA - TEMPORADA #112 09_Agosto_2026.xlsx" --version "T112-2026-08-09"
 python run.py
 ```
 
-Acesse `http://127.0.0.1:5000`.
+Abra `http://127.0.0.1:5001`.
 
-## Proximo incremento
+## Segurança
 
-1. Importar modelo comunitario de pistas.
-2. Integrar TrackProfile.
-3. Importar Race Analysis da temporada atual.
-4. Calibrar combustivel e pneus.
+O token real fica somente em `.env`. Nunca envie ou versione esse arquivo.
+
+## API
+
+Os caminhos dos endpoints permanecem configuráveis no `.env` porque precisam corresponder à API efetivamente usada pela conta. A aplicação não inventa endpoint nem substitui pista desconhecida por A1-Ring.

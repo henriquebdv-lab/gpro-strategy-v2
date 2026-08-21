@@ -3,9 +3,13 @@
 venv/
 __pycache__/
 .pytest_cache/
+*.pyc
+*.egg-info/
 instance/*
 !instance/.gitkeep
 *.db
 *.sqlite
 *.sqlite3
+data/raw_api/*
+!data/raw_api/.gitkeep
 uploads/
